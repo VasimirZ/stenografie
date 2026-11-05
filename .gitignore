@@ -1,0 +1,15 @@
+# Build výstupy
+build/
+bin/
+obj/
+*.o
+*.exe
+*.out
+
+# IDE
+.vscode/
+.idea/
+
+# Systémové soubory
+.DS_Store
+Thumbs.db
