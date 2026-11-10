@@ -1,6 +1,6 @@
 #include "image.h"
 
-img_load(char* name, char* direction) {
+/* img_load(char* name, char* direction) {
     
     switch (direction[1])
     {
@@ -15,4 +15,5 @@ img_load(char* name, char* direction) {
     }
     FILE* img = fopen(name, direction);
     return img;
-}
+} */
+

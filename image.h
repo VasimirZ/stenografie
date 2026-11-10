@@ -1,15 +1,38 @@
-#ifndef IMAGE
-#define IMAGE
+#ifndef IMAGE_H
+#define IMAGE_H
 
 #include <stdio.h>
 
-// načte 
-int img_load(char* name);
+typedef enum {PNG, BMP} Format;
 
-int img_save(char* name, FILE* image);
 
-int img_close(FILE* image);
+typedef struct {
+    unsigned char* data;
+    size_t width;
+    size_t height;
+    Format format;
+    size_t row_size;
+    size_t data_size;
+    size_t blue_offset;
+    unsigned char* bmp_header;
+    size_t header_size;
+} Image;
 
-int capacity(FILE* image);
+
+// loads image from file  
+int img_load(char* name, Image* image);
+
+// saves modified image back to the image file
+int img_save(char* name, Image* image);
+
+// frees allocated memory for cloned image file
+void img_free(Image* image);
+
+// returns image data capacity 
+size_t img_capacity(const Image* image);
+
+int img_get_bit(const Image* image, size_t n);
+
+int img_set_bit(Image* image, size_t n, int bit);
 
 #endif
