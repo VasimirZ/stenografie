@@ -2,25 +2,52 @@
 #include <stdio.h>
 
 
-unsigned long bytes_to_32bit(const unsigned char* bytes){
-    unsigned long number;
-    number = ((unsigned long)bytes[0] | 
-    (unsigned long)bytes[1] << 8 | 
-    (unsigned long)bytes[2] << 16 | 
-    (unsigned long)bytes[3] << 24);
+unsigned long bytes_to_long(const unsigned char* bytes, int size){
+    int i;
+    unsigned long number = 0;
+    for (i = size - 1; i >= 0; i--) {
+        number = number << 8;
+        number = number + (unsigned long)bytes[i];
+    }
     return number;
 }
 
+unsigned long abs_long(unsigned long number) {
+    if (number >= 0x80000000UL) { 
+        return (~number + 1) & 0xFFFFFFFFUL;
+    } 
+    else return number;
+}
+
 int img_load(char* name, Image* image){
-    unsigned char bftype[] = {0,0};
+    int i;
+    unsigned char header[54] = {0};
+    unsigned long data_offset;
+    unsigned long bits_per_px;
+    unsigned long biCompression;
+
     FILE* f = fopen(name, "rb");
-    
+
     if (f == NULL) return 1;
 
-    if (fread(bftype, sizeof(char), 2, f) != 2 || bftype[0] != 'B' || bftype[1] != 'M') {
+    if (fread(header, sizeof(char), 54, f) != 54 || header[0] != 'B' || header[1] != 'M') {
         fclose(f);
         return 2;
     }
+    data_offset = bytes_to_long(&header[10], 4);
+    image->width = bytes_to_long(&header[18], 4);
+    
+    image->height = abs_long(bytes_to_long(&header[22],4));
+
+    if ((bits_per_px = bytes_to_long(&header[28], 2)) != 24) {
+        fclose(f);
+        return 2;
+    }
+    
+    biCompression = bytes_to_long(&header[30], 4);
+
+    image->row_size = ((image->width*3) + 3) / 4 * 4;
+
 
     return 0;
 }
