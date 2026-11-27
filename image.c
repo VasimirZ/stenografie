@@ -36,6 +36,7 @@ int img_load(char* name, Image* image){
 
     image->data = NULL;
     image->bmp_header = NULL;
+    image->format = BMP;
 
     if (fread(header, sizeof(char), 54, f) != 54 || header[0] != 'B' || header[1] != 'M') {
         fclose(f);
@@ -43,10 +44,10 @@ int img_load(char* name, Image* image){
     }
 
     if ((bits_per_px = bytes_to_long(&header[28], 2)) != 24 ||
-        (image->width = bytes_to_long(&header[18], 4)) != 0||
-        (image->height = abs_long(bytes_to_long(&header[22],4))) != 0 ||
+        (image->width = bytes_to_long(&header[18], 4)) == 0||
+        (image->height = abs_long(bytes_to_long(&header[22],4))) == 0 ||
         (biCompression = bytes_to_long(&header[30], 4)) != 0 ||
-        (data_offset = bytes_to_long(&header[10], 4)) >= 54) {
+        (data_offset = bytes_to_long(&header[10], 4)) < 54) {
         fclose(f);
         return 2;
     }
