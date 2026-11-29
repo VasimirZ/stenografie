@@ -1,7 +1,7 @@
 #include "image.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include <png.h>
+#include <png.h> 
 
 unsigned long bytes_to_long(const unsigned char* bytes, int size){
     int i;
@@ -24,9 +24,7 @@ unsigned long abs_long(unsigned long number) {
 int img_load(char* name, Image* image){
     int i;
     unsigned char header[54] = {0};
-    unsigned long data_offset;
-    unsigned long bits_per_px;
-    unsigned long biCompression;
+
 
     FILE* f = fopen(name, "rb");
 
@@ -34,13 +32,34 @@ int img_load(char* name, Image* image){
 
     image->data = NULL;
     image->bmp_header = NULL;
-    image->format = BMP;
 
-    if (fread(header, sizeof(char), 54, f) != 54 || 
-    (header[0] != 'B' || header[1] != 'M')) {
+
+    if(fread(header, sizeof(char), 8, f) != 8) {
         fclose(f);
         return 2;
     }
+    if(png_sig_cmp(header, 0, 8)) {
+        return png_load(f, image);
+    }
+    rewind(f);
+
+    if ((fread(header, sizeof(char), 54, f) != 54 || 
+    (header[0] != 'B' || header[1] != 'M'))) {
+        fclose(f);
+        return 2;
+    } else return bmp_load(f, image, header);
+    return 5; /* moje chyba v podmínce img_load */
+}
+
+
+
+int bmp_load(FILE* f, Image* image, unsigned char* header){
+    unsigned long data_offset;
+    unsigned long bits_per_px;
+    unsigned long biCompression;
+
+    rewind(f);
+    image->format = BMP;
 
     if ((bits_per_px = bytes_to_long(&header[28], 2)) != 24 ||
         (image->width = bytes_to_long(&header[18], 4)) == 0||
@@ -57,8 +76,10 @@ int img_load(char* name, Image* image){
     !(image->data = malloc(image->data_size))) {
         return 2;
     }
+    
+    rewind(f);
+    fread(image->bmp_header, sizeof(char), 54, f);
 
-    fseek(f, data_offset, SEEK_SET);
 
     printf("width:       %lu\n", (unsigned long)image->width);
     printf("height:      %lu\n", (unsigned long)image->height);
@@ -69,6 +90,11 @@ int img_load(char* name, Image* image){
     printf("header_size: %lu\n", (unsigned long)image->header_size);
     printf("data:        %p\n", (void*)image->data);
     printf("bmp_header:  %p\n", (void*)image->bmp_header);
+    return 0;
+}
+
+int png_load(FILE* f, Image* image){
+
     return 0;
 }
 
