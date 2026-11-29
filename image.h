@@ -3,8 +3,9 @@
 
 #include <stdio.h>
 
-typedef enum {PNG, BMP} Format;
+typedef enum {_, FILE_ERR, FORMAT_ERR, CAPACITY_ERR};
 
+typedef enum {PNG, BMP} Format;
 
 typedef struct {
     unsigned char* data;
@@ -35,4 +36,4 @@ int img_get_bit(const Image* image, size_t n);
 
 int img_set_bit(Image* image, size_t n, int bit);
 
-#endif
+#endif 

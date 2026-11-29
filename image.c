@@ -20,44 +20,12 @@ unsigned long abs_long(unsigned long number) {
     else return number;
 }
 
-
-int img_load(char* name, Image* image){
-    int ret_val;
-    unsigned char header[54] = {0};
-
-
-    FILE* f = fopen(name, "rb");
-
-    if (f == NULL) return 1;
-
+void img_free(Image* image) {
+    free(image->data);
+    free(image->bmp_header);
     image->data = NULL;
     image->bmp_header = NULL;
-
-
-    if(fread(header, sizeof(char), 8, f) != 8) {
-        fclose(f);
-        return 2;
-    }
-    if(!png_sig_cmp(header, 0, 8)) {
-        rewind(f);
-        ret_val = png_load(f, image);
-        fclose(f);
-        return ret_val;
-    }
-    rewind(f);
-
-    if ((fread(header, sizeof(char), 54, f) != 54 || 
-    (header[0] != 'B' || header[1] != 'M'))) {
-        fclose(f);
-        return 2;
-    } else {
-        ret_val = bmp_load(f, image, header);
-        fclose(f);
-        return ret_val;
-    }
 }
-
-
 
 int bmp_load(FILE* f, Image* image, unsigned char* header){
     unsigned long data_offset;
@@ -72,20 +40,23 @@ int bmp_load(FILE* f, Image* image, unsigned char* header){
         (image->height = abs_long(bytes_to_long(&header[22],4))) == 0 ||
         (biCompression = bytes_to_long(&header[30], 4)) != 0 ||
         (data_offset = bytes_to_long(&header[10], 4)) < 54) {
-        fclose(f);
-        return 2;
+        return FORMAT_ERR;
     }
     image->row_size = ((image->width*3) + 3) / 4 * 4;
     image->data_size = (image->row_size*image->height);
 
     if(!(image->bmp_header = malloc(data_offset)) ||
     !(image->data = malloc(image->data_size))) {
-        return 2;
+        img_free(image);
+        return FORMAT_ERR;
     }
     
     rewind(f);
-    fread(image->bmp_header, sizeof(char), 54, f);
+    if(fread(image->bmp_header, sizeof(char), data_offset, f) != data_offset) {
+        return FORMAT_ERR;
+    }
 
+    
 
     printf("width:       %lu\n", (unsigned long)image->width);
     printf("height:      %lu\n", (unsigned long)image->height);
@@ -101,16 +72,57 @@ int bmp_load(FILE* f, Image* image, unsigned char* header){
 
 int png_load(FILE* f, Image* image){
 
-    printf("tohle je png\n");
+
+    image->format = PNG;
+
+    printf("width:       %lu\n", (unsigned long)image->width);
+    printf("height:      %lu\n", (unsigned long)image->height);
+    printf("format:      %d (0 = PNG, 1 = BMP)\n", (int)image->format);
+    printf("row_size:    %lu\n", (unsigned long)image->row_size);
+    printf("data_size:   %lu\n", (unsigned long)image->data_size);
+    printf("blue_offset: %lu\n", (unsigned long)image->blue_offset);
+    printf("header_size: %lu\n", (unsigned long)image->header_size);
+    printf("data:        %p\n", (void*)image->data);
+    printf("bmp_header:  %p\n", (void*)image->bmp_header);
     return 0;
 }
 
-void img_free(Image* image) {
-    free(image->data);
-    free(image->bmp_header);
+int img_load(char* name, Image* image){
+    int ret_val;
+    unsigned char header[54] = {0};
+
+
+    FILE* f = fopen(name, "rb");
+
+    if (f == NULL) return FILE_ERR;
+
     image->data = NULL;
     image->bmp_header = NULL;
+
+
+    if(fread(header, sizeof(char), 8, f) != 8) {
+        fclose(f);
+        return FORMAT_ERR;
+    }
+    if(!png_sig_cmp(header, 0, 8)) {
+        rewind(f);
+        ret_val = png_load(f, image);
+        fclose(f);
+        return ret_val;
+    }
+    rewind(f);
+
+    if ((fread(header, sizeof(char), 54, f) != 54 || 
+    (header[0] != 'B' || header[1] != 'M'))) {
+        fclose(f);
+        return FORMAT_ERR;
+    } else {
+        ret_val = bmp_load(f, image, header);
+        fclose(f);
+        return ret_val;
+    }
 }
+
 
 size_t img_capacity(const Image* image) {
     return image->width * image->height;
