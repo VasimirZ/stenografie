@@ -1,6 +1,6 @@
 #include <stdlib.h>
 #include <stdio.h>
-//#include "image.h"
+#include "image.h"
 
 void print_argman_err() {
     fprintf(stderr, "Arguments manual\nArguments correct form: stegim.exe ⟨image[.png|.bmp]⟩ ⟨-h/-x⟩ ⟨payload⟩\n");
@@ -17,17 +17,17 @@ int arguments_process(int argc, char** argv, char** img_name, char** direction, 
     int i;
     int dir_pos = 0;
     
-    char* local_dir = NULL; //lokální proměnná, pro kontrolu prvků [i] 
+    char* local_dir = NULL; /* lokální proměnná, pro kontrolu prvků [i]  */
 
     if (argc != 4) {
         fprintf(stderr, "Wrong number of arguments\n");
         return EXIT_FAILURE;
     }
 
-    //hledání dir přepínače
+    /* hledání dir přepínače */
     for (i = 1; i < 4; i++){
         if(argv[i][0] == '-'){
-            // našel se druhý?
+            /* našel se druhý? */
             if (dir_pos) {
                 fprintf(stderr, "Invalid arguments\n");
                 return EXIT_FAILURE;
@@ -37,10 +37,10 @@ int arguments_process(int argc, char** argv, char** img_name, char** direction, 
         }
     }
 
-    //našel se validní dir přepínač?
-    if (dir_pos == 0 || // missing
-        (local_dir[1] == '\0' || local_dir[2] != '\0') || // nesprávná délka
-        (local_dir[1] != 'h' && local_dir[1] != 'x')) { // nesprávný znak
+    /* našel se validní dir přepínač? */
+    if (dir_pos == 0 || /* missing */
+        (local_dir[1] == '\0' || local_dir[2] != '\0') ||  /* nesprávná délka */
+        (local_dir[1] != 'h' && local_dir[1] != 'x')) { /* nesprávný znak */
         fprintf(stderr, "Missing or invalid direction argument\n");
         return EXIT_FAILURE;
     }
@@ -61,7 +61,7 @@ int arguments_process(int argc, char** argv, char** img_name, char** direction, 
 
 int main(int argc, char** argv) {
 
-    //FILE* img;
+    Image img;
     char* img_name;
     char* direction;
     char* payload;
@@ -73,7 +73,7 @@ int main(int argc, char** argv) {
 
 
 
-    //img = img_load(img_name, direction);
+    return img_load(img_name, &img); 
 
 
 

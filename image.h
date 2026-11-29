@@ -19,16 +19,16 @@ typedef struct {
 } Image;
 
 
-// loads image from file  
+/*  loads image from file   */
 int img_load(char* name, Image* image);
 
-// saves modified image back to the image file
+/* saves modified image back to the image file */
 int img_save(char* name, Image* image);
 
-// frees allocated memory for cloned image file
+/* frees allocated memory for cloned image file */
 void img_free(Image* image);
 
-// returns image data capacity 
+/* returns image data capacity */
 size_t img_capacity(const Image* image);
 
 int img_get_bit(const Image* image, size_t n);
