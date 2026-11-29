@@ -22,7 +22,7 @@ unsigned long abs_long(unsigned long number) {
 
 
 int img_load(char* name, Image* image){
-    int i;
+    int ret_val;
     unsigned char header[54] = {0};
 
 
@@ -38,8 +38,11 @@ int img_load(char* name, Image* image){
         fclose(f);
         return 2;
     }
-    if(png_sig_cmp(header, 0, 8)) {
-        return png_load(f, image);
+    if(!png_sig_cmp(header, 0, 8)) {
+        rewind(f);
+        ret_val = png_load(f, image);
+        fclose(f);
+        return ret_val;
     }
     rewind(f);
 
@@ -47,8 +50,11 @@ int img_load(char* name, Image* image){
     (header[0] != 'B' || header[1] != 'M'))) {
         fclose(f);
         return 2;
-    } else return bmp_load(f, image, header);
-    return 5; /* moje chyba v podmínce img_load */
+    } else {
+        ret_val = bmp_load(f, image, header);
+        fclose(f);
+        return ret_val;
+    }
 }
 
 
@@ -95,6 +101,7 @@ int bmp_load(FILE* f, Image* image, unsigned char* header){
 
 int png_load(FILE* f, Image* image){
 
+    printf("tohle je png\n");
     return 0;
 }
 
@@ -112,7 +119,7 @@ size_t img_capacity(const Image* image) {
 static unsigned char* px_blue(const Image* im, size_t n) {
     size_t row = n / im->width;
     size_t col = n % im->width;
-    //if (im->bottom_up_dir) row = im->height - 1 - row;
+/*     if (im->bottom_up_dir) row = im->height - 1 - row; */
     return im->data + row * im->row_size + col * 3 + im->blue_offset;
 }
 
