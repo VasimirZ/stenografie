@@ -27,10 +27,13 @@ void img_free(Image* image) {
     image->bmp_header = NULL;
 }
 
+
+
 int bmp_load(FILE* f, Image* image, unsigned char* header){
     unsigned long data_offset;
     unsigned long bits_per_px;
     unsigned long biCompression;
+    int i;
 
     rewind(f);
     image->format = BMP;
@@ -44,6 +47,8 @@ int bmp_load(FILE* f, Image* image, unsigned char* header){
     }
     image->row_size = ((image->width*3) + 3) / 4 * 4;
     image->data_size = (image->row_size*image->height);
+    
+
 
     if(!(image->bmp_header = malloc(data_offset)) ||
     !(image->data = malloc(image->data_size))) {
@@ -55,8 +60,6 @@ int bmp_load(FILE* f, Image* image, unsigned char* header){
     if(fread(image->bmp_header, sizeof(char), data_offset, f) != data_offset) {
         return FORMAT_ERR;
     }
-
-    
 
     printf("width:       %lu\n", (unsigned long)image->width);
     printf("height:      %lu\n", (unsigned long)image->height);
@@ -113,7 +116,9 @@ int img_load(char* name, Image* image){
     rewind(f);
 
     if ((fread(header, sizeof(char), 54, f) != 54 || 
-    (header[0] != 'B' || header[1] != 'M'))) {
+    (header[0] != 'B' || header[1] != 'M') ||
+    (bytes_to_long(&header[28], 2) != 24) ||
+    (bytes_to_long(&header[30], 4) != 0))) {
         fclose(f);
         return FORMAT_ERR;
     } else {

@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include "image.h"
+#include "payload.h"
 
 void print_argman_err() {
     fprintf(stderr, "Arguments manual\nArguments correct form: stegim.exe ⟨image[.png|.bmp]⟩ ⟨-h/-x⟩ ⟨payload⟩\n");

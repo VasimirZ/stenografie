@@ -1,0 +1,16 @@
+#ifndef LZW_H
+#define LZW_H
+#include "payload.h"
+
+
+
+void fill_alphabet(Payload* payload);
+
+
+
+int lzw(Payload* payload);
+
+
+
+
+#endif 
