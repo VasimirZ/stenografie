@@ -4,12 +4,12 @@
 
 
 
-void fill_alphabet(Payload* payload);
+/* void fill_alphabet(Payload* payload); */
 
 
 
-int lzw(Payload* payload);
-
+int lzw_comp(Payload* payload);
+int lzw_decomp(Payload* payload);
 
 
 
