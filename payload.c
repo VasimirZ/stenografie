@@ -4,7 +4,7 @@
 
 void free_payload(Payload* payload){
     free(payload->data);
-    free(payload->alphabet);
+    free(payload->lzwed_data);
     payload->data = NULL;
-    payload->alphabet = NULL;
+    payload->lzwed_data = NULL;
 }

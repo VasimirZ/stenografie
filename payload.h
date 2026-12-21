@@ -2,8 +2,9 @@
 #define PAYLOAD_H
 
 typedef struct {
-    char* data;
-    char* alphabet;
+    unsigned char* data;
+    unsigned char* lzwed_data;
+    size_t lzwed_size;
     char* phrases;
     size_t* phrase_lengths;
     size_t data_size;
@@ -11,6 +12,7 @@ typedef struct {
 } Payload;
 
 int load_payload(Payload* payload);
+
 
 void free_payload(Payload* payload);
 
