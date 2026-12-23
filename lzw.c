@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "lzw.h"
+#include <string.h>
 
 #define DICT_MAX_SIZE 4096 /* 12bit delka kodu (standard v lzw) */
 #define EMPTY_PREFIX -1
@@ -16,6 +17,13 @@ typedef struct {
     DictEntry entries[DICT_MAX_SIZE];
     size_t size;
 } Dictionary;
+
+typedef struct {
+    unsigned char *data;
+    size_t size;
+    size_t capacity;
+} ByteBuffer;
+
 
 /* Inicializuje slovnik pro všechny hodnoty unsigned bytu */
 void dict_init(Dictionary *dict) {
@@ -200,13 +208,7 @@ int lzw_comp(Payload* payload) {
         lzwed_ints_size++;
         dict_add(&dict, phrase_code, c);
     }
-    payload->lzwed_data = malloc(lzwed_ints_size*sizeof(int));
-    if (payload->lzwed_data != NULL){
-        for(i = 0; i < lzwed_ints_size; i++){ 
-            payload->lzwed_data[i] = lzw_ints[i];
-        }
-        payload->lzwed_size = lzwed_ints_size;
-    }
+
     if (ints_to_bytes_12bit(lzw_ints, lzwed_ints_size, &payload->lzwed_data, &payload->lzwed_size ) != 0) {
         return -1;
     }
@@ -317,4 +319,160 @@ static int dict_get_phrase(const Dictionary *dict, int code, unsigned char *out_
 
     *out_len = len;
     return 0;
+}
+
+
+/* Pripoji len bytu ze src na konec bufferu. Podle potreby zvetsi alokaci.
+ * Vraci 0 pri uspechu, -1 pri chybe alokace nebo preteceni. */
+static int buffer_append(ByteBuffer *buffer, const unsigned char *src, size_t len) {
+    size_t needed;
+    size_t new_cap;
+    unsigned char *resized;
+
+    if (buffer == NULL) {
+        return -1;
+    }
+
+    if (len == 0) {
+        return 0;
+    }
+
+    if (src == NULL) {
+        return -1;
+    }
+
+    /* Ochrana proti preteceni pri scitani size + len */
+    if (len > ((size_t)-1) - buffer->size) {
+        return -1;
+    }
+
+    needed = buffer->size + len;
+
+    if (needed > buffer->capacity) {
+        new_cap = (buffer->capacity == 0) ? 256 : buffer->capacity;
+        while (new_cap < needed) {
+            if (new_cap > ((size_t)-1) / 2) {
+                new_cap = needed;
+                break;
+            }
+            new_cap *= 2;
+        }
+
+        resized = realloc(buffer->data, new_cap);
+        if (resized == NULL) {
+            return -1;
+        }
+
+        buffer->data = resized;
+        buffer->capacity = new_cap;
+    }
+
+    memcpy(buffer->data + buffer->size, src, len);
+    buffer->size += len;
+    return 0;
+}
+
+int lzw_decomp(Payload* payload) {
+    int *codes = NULL;
+    size_t codes_count = 0;
+    size_t i;
+    int prev_code;
+    int curr_code;
+    unsigned char phrase_buffer[DICT_MAX_SIZE];
+    size_t phrase_len;
+    unsigned char first_byte;
+    unsigned char *resized;
+    Dictionary dict;
+    ByteBuffer out_buffer;
+
+    out_buffer.data = NULL;
+    out_buffer.size = 0;
+    out_buffer.capacity = 0;
+
+    if (payload == NULL) {
+        return -1;
+    }
+
+    if (payload->lzwed_size == 0) {
+        payload->data = NULL;
+        payload->data_size = 0;
+        return 0;
+    }
+
+    if (payload->lzwed_data == NULL) {
+        return -1;
+    }
+
+    /* 1. Rozbaleni zabalenych bytu zpet na 12bitove kody */
+    if (bytes_to_ints_12bit(payload->lzwed_data, payload->lzwed_size, &codes, &codes_count) != 0) {
+        return -1;
+    }
+
+    dict_init(&dict);
+
+    /* 2. Prvni kod musi byt jiz v zakladnim slovniku (0..255) */
+    prev_code = codes[0];
+    if (dict_get_phrase(&dict, prev_code, phrase_buffer, sizeof(phrase_buffer), &phrase_len) != 0 ||
+    buffer_append(&out_buffer, phrase_buffer, phrase_len) != 0) {
+        free(codes);
+        free(out_buffer.data);
+        return -1;
+    }
+
+    /* 3. Zpracovani ostatnich kodu a postupne doplnovani slovniku */
+    for (i = 1; i < codes_count; i++) {
+        curr_code = codes[i];
+
+        if (curr_code >= 0 && (size_t)curr_code < dict.size) {
+            /* Bezny pripad: kod uz ve slovniku je */
+            if (dict_get_phrase(&dict, curr_code, phrase_buffer, sizeof(phrase_buffer), &phrase_len) != 0) {
+                free(codes);
+                free(out_buffer.data);
+                return -1;
+            }
+            first_byte = phrase_buffer[0];
+        } else if (curr_code >= 0 && (size_t)curr_code == dict.size && dict.size < DICT_MAX_SIZE) {
+            /* Specialni pripad KwKwK: fraze = predchozi fraze + jeji prvni byte */
+            if (dict_get_phrase(&dict, prev_code, phrase_buffer, sizeof(phrase_buffer), &phrase_len) != 0 ||
+            phrase_len >= sizeof(phrase_buffer)) {
+                free(codes);
+                free(out_buffer.data);
+                return -1;
+            }
+            
+            first_byte = phrase_buffer[0];
+            phrase_buffer[phrase_len] = first_byte;
+            phrase_len++;
+        } else {
+            /* Neplatny nebo poskozeny vstupni kod */
+            free(codes);
+            free(out_buffer.data);
+            return -1;
+        }
+
+        if (buffer_append(&out_buffer, phrase_buffer, phrase_len) != 0) {
+            free(codes);
+            free(out_buffer.data);
+            return -1;
+        }
+
+        /* Doplnime slovnik stejne jako komprese v predchozim kroku */
+        dict_add(&dict, prev_code, first_byte);
+        prev_code = curr_code;
+    }
+
+    free(codes);
+
+    /* Zmenseni vysledneho bufferu na presnou delku dekomprimovanych dat */
+    if (out_buffer.size > 0 && out_buffer.size < out_buffer.capacity) {
+        resized = realloc(out_buffer.data, out_buffer.size);
+        if (resized != NULL) {
+            out_buffer.data = resized;
+        }
+    }
+
+    payload->data = out_buffer.data;
+    payload->data_size = out_buffer.size;
+    return 0;
+    
 }

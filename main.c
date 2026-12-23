@@ -4,7 +4,7 @@
 #include "payload.h"
 
 void print_argman_err() {
-    fprintf(stderr, "Arguments manual\nArguments correct form: stegim.exe ⟨image[.png|.bmp]⟩ ⟨-h/-x⟩ ⟨payload⟩\n");
+    fprintf(stderr, "Arguments manual\nArguments correct form: stegim.exe <image[.png|.bmp]> <-h/-x> <payload>\n");
 
 }
 /* void print_argman_detailed() {

@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-typedef enum {_, FILE_ERR, FORMAT_ERR, CAPACITY_ERR};
+typedef enum {_, FILE_ERR, FORMAT_ERR, CAPACITY_ERR} Error;
 
 typedef enum {PNG, BMP} Format;
 
@@ -24,7 +24,7 @@ typedef struct {
 int img_load(char* name, Image* image);
 
 /* saves modified image back to the image file */
-int img_save(char* name, Image* image);
+int img_save(FILE* file, Image* image);
 
 /* frees allocated memory for cloned image file */
 void img_free(Image* image);
