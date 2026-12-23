@@ -61,32 +61,60 @@ int bmp_load(FILE* f, Image* image, unsigned char* header){
         return FORMAT_ERR;
     }
 
-    printf("width:       %lu\n", (unsigned long)image->width);
-    printf("height:      %lu\n", (unsigned long)image->height);
-    printf("format:      %d (0 = PNG, 1 = BMP)\n", (int)image->format);
-    printf("row_size:    %lu\n", (unsigned long)image->row_size);
-    printf("data_size:   %lu\n", (unsigned long)image->data_size);
-    printf("blue_offset: %lu\n", (unsigned long)image->blue_offset);
-    printf("header_size: %lu\n", (unsigned long)image->header_size);
-    printf("data:        %p\n", (void*)image->data);
-    printf("bmp_header:  %p\n", (void*)image->bmp_header);
+    printf("width:          %lu\n", (unsigned long)image->width);
+    printf("height:         %lu\n", (unsigned long)image->height);
+    printf("format:         %d (0 = PNG, 1 = BMP)\n", (int)image->format);
+    printf("row_size:       %lu\n", (unsigned long)image->row_size);
+    printf("data_size:      %lu\n", (unsigned long)image->data_size);
+    printf("blue_offset:    %lu\n", (unsigned long)image->blue_offset);
+    printf("header_size:    %lu\n", (unsigned long)image->header_size);
+    printf("data:           %p\n", (void*)image->data);
+    printf("bmp_header:     %p\n", (void*)image->bmp_header);
     return 0;
 }
 
 int png_load(FILE* f, Image* image){
+    png_structp png = NULL;
+    png_infop info = NULL;
+    png_bytep* row_pointers = NULL;
+    int color_type;
+    int bit_depth;
+    size_t y;
 
+    png = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+    if (!png) return FORMAT_ERR;
 
-    image->format = PNG;
+    info = png_create_info_struct(png);
+    if (!info) {
+        png_destroy_read_struct(&png, NULL, NULL);
+        return FORMAT_ERR;
+    }
+FREE_ALL_PNG
+    if (setjmp(png_jmpbuf(png))) {
+        free(row_pointers);
+        img_free(image);
+        png_destroy_read_struct(&png, &info, NULL);
+        return FORMAT_ERR;
+    }
+    png_init_io(png, f);
+    png_read_info(png, info);
+    color_type = png_get_color_type(png, info);
+    bit_depth  = png_get_bit_depth(png, info);
+    
+    
 
-    printf("width:       %lu\n", (unsigned long)image->width);
-    printf("height:      %lu\n", (unsigned long)image->height);
-    printf("format:      %d (0 = PNG, 1 = BMP)\n", (int)image->format);
-    printf("row_size:    %lu\n", (unsigned long)image->row_size);
-    printf("data_size:   %lu\n", (unsigned long)image->data_size);
-    printf("blue_offset: %lu\n", (unsigned long)image->blue_offset);
-    printf("header_size: %lu\n", (unsigned long)image->header_size);
-    printf("data:        %p\n", (void*)image->data);
-    printf("bmp_header:  %p\n", (void*)image->bmp_header);
+    /* Aktualizace info struktury po nastavených transformacích */
+    png_read_update_info(png, info);
+
+    printf("width:          %lu\n", (unsigned long)image->width);
+    printf("height:         %lu\n", (unsigned long)image->height);
+    printf("format:         %d (0 = PNG, 1 = BMP)\n", (int)image->format);
+    printf("row_size:       %lu\n", (unsigned long)image->row_size);
+    printf("data_size:      %lu\n", (unsigned long)image->data_size);
+    printf("blue_offset:    %lu\n", (unsigned long)image->blue_offset);
+    printf("header_size:    %lu\n", (unsigned long)image->header_size);
+    printf("data:           %p\n", (void*)image->data);
+    printf("bmp_header:     %p\n", (void*)image->bmp_header);
     return 0;
 }
 

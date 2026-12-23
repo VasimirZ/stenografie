@@ -93,10 +93,7 @@ int dict_add(Dictionary *dict, int prefix, unsigned char byte) {
 /* Zabali pole 12bitovych kodu (0..4095) do pole bytu (2 kody -> 3 byty).
  * Alokuje vystupni buffer a ulozi ho do *bytes a delku do *bytes_size.
  * Vraci 0 pri uspechu, -1 pri chybe (neplatny kod nebo chyba alokace). */
-int ints_to_bytes_12bit(const int *codes,
-                        size_t codes_count,
-                        unsigned char **bytes,
-                        size_t *bytes_size) {
+int ints_to_bytes_12bit(const int *codes, size_t codes_count, unsigned char **bytes, size_t *bytes_size) {
     size_t size;
     size_t i = 0;
     size_t out_pos = 0;
@@ -220,10 +217,7 @@ int lzw_comp(Payload* payload) {
 /* Rozbali pole bytu (2 kody v 3 bytech) zpet na pole 12bitovych int kodu.
  * Alokuje vystupni pole do *ints a ulozi pocet kodu do *ints_count.
  * Vraci 0 pri uspechu, -1 pri chybe (neplatna delka, spatna vypln, malloc). */
-static int bytes_to_ints_12bit(const unsigned char *bytes,
-                               size_t bytes_size,
-                               int **ints,
-                               size_t *ints_count) {
+static int bytes_to_ints_12bit(const unsigned char *bytes, size_t bytes_size, int **ints, size_t *ints_count) {
     size_t count;
     size_t in_pos = 0;
     size_t out_pos = 0;
@@ -285,11 +279,7 @@ static int bytes_to_ints_12bit(const unsigned char *bytes,
 
 /* Rekonstruuje frazi pro dany kod ze slovniku do out_buf ve spravnem poradi.
  * Delku fraze ulozi do *out_len. Vraci 0 pri uspechu, -1 pri chybe. */
-static int dict_get_phrase(const Dictionary *dict,
-                           int code,
-                           unsigned char *out_buf,
-                           size_t out_buf_size,
-                           size_t *out_len) {
+static int dict_get_phrase(const Dictionary *dict, int code, unsigned char *out_buf, size_t out_buf_size, size_t *out_len) {
     size_t len = 0;
     size_t left;
     size_t right;
