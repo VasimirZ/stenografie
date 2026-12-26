@@ -158,6 +158,7 @@ int png_load(FILE* f, Image* image){
         png_destroy_read_struct(&png, &info, NULL);
         return FORMAT_ERR;
     }
+    png_read_update_info(png, info);
     image->format      = PNG;
     image->width       = png_get_image_width(png, info);
     image->height      = png_get_image_height(png, info);
@@ -182,8 +183,6 @@ int png_load(FILE* f, Image* image){
 
     free(row_pointers);
     png_destroy_read_struct(&png, &info, NULL);
-    /* Aktualizace info struktury po nastavených transformacích */
-    png_read_update_info(png, info);
 
     printf("width:          %lu\n", (unsigned long)image->width);
     printf("height:         %lu\n", (unsigned long)image->height);
@@ -242,7 +241,6 @@ size_t img_capacity(const Image* image) {
 unsigned char* px_blue(const Image* im, size_t n) {
     size_t row = n / im->width;
     size_t col = n % im->width;
-/*     if (im->bottom_up_dir) row = im->height - 1 - row; */
     return im->data + row * im->row_size + col * 3 + im->blue_offset;
 }
 

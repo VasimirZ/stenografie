@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include "image.h"
 #include "payload.h"
+#include "steg.h"
 
 void print_argman_err() {
     fprintf(stderr, "Arguments manual\nArguments correct form: stegim.exe <image[.png|.bmp]> <-h/-x> <payload>\n");
@@ -54,15 +55,12 @@ int arguments_process(int argc, char** argv, char** img_name, char** direction, 
         *payload = argv[3];
     } else *payload = argv[2];
 
-
+    printf("args ok\n");
     return EXIT_SUCCESS;
 }
 
 
-
 int main(int argc, char** argv) {
-
-    Image img;
     char* img_name;
     char* direction;
     char* payload;
@@ -72,12 +70,6 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
 
-
-
-    return img_load(img_name, &img); 
-
-
-
-
-    return EXIT_SUCCESS;
+    if (direction[1] == 'h') return steg_hide(img_name, payload);
+    return steg_extract(img_name, payload);
 }

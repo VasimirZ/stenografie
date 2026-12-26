@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-typedef enum {_, FILE_ERR, FORMAT_ERR, CAPACITY_ERR} Error;
+typedef enum {_, FILE_ERR, FORMAT_ERR, CAPACITY_ERR, NO_PAYLOAD_ERR, CORRUPT_ERR, INTERNAL_ERR} Error;
 
 typedef enum {PNG, BMP} Format;
 
