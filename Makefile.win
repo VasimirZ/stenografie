@@ -1,5 +1,5 @@
 CC = cl
-CFLAGS = /nologo /W3 /Za /TC
+CFLAGS = /nologo /W4 /Za /TC
 LDFLAGS =
 LDLIBS = libpng.lib zlib.lib
 OBJS = main.obj steg.obj image.obj lzw.obj payload.obj crc32.obj

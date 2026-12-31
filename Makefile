@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -ansi -pedantic -Wall -I$(HOME)/local/include
+CFLAGS = -ansi -pedantic -Wall -Wextra -I$(HOME)/local/include
 LDFLAGS = -L$(HOME)/local/lib -Wl,-rpath,$(HOME)/local/lib
 LDLIBS = -lpng -lz -lm
 OBJS = main.o steg.o image.o lzw.o payload.o crc32.o

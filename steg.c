@@ -18,7 +18,7 @@ const unsigned char MAGIC[8] = {'A', 'N', 'S', 'W', 'I', 'S', '4', '2'};
  * @param p cil o velikosti 4 byty
  * @param v zapisovana hodnota
  */
-void put_u32(unsigned char* p, unsigned long v) {
+void put_long(unsigned char* p, unsigned long v) {
     p[0] = (unsigned char)(v >> 24);
     p[1] = (unsigned char)(v >> 16);
     p[2] = (unsigned char)(v >> 8);
@@ -26,11 +26,11 @@ void put_u32(unsigned char* p, unsigned long v) {
 }
 
 /**
- * @brief Precte 32bitove cislo ulozene funkci put_u32().
+ * @brief Precte 32bitove cislo ulozene funkci put_long().
  * @param p zdroj o velikosti 4 byty
  * @return prectena hodnota
  */
-unsigned long get_u32(const unsigned char* p) {
+unsigned long get_long(const unsigned char* p) {
     return ((unsigned long)p[0] << 24) | 
     ((unsigned long)p[1] << 16) |
     ((unsigned long)p[2] << 8)  |  
@@ -48,8 +48,8 @@ unsigned char* prep_data_to_hide(const Payload* p, size_t* data_size) {
 
     if (data == NULL) return NULL;
     memcpy(data, MAGIC, 8);
-    put_u32(data + 8, (unsigned long)p->lzwed_size);
-    put_u32(data + 12, crc32_calc(p->lzwed_data, p->lzwed_size));
+    put_long(data + 8, (unsigned long)p->lzwed_size);
+    put_long(data + 12, crc32_calc(p->lzwed_data, p->lzwed_size));
     if (p->lzwed_size > 0) memcpy(data + HDR_SIZE, p->lzwed_data, p->lzwed_size);
     *data_size = HDR_SIZE + p->lzwed_size;
     return data;
@@ -109,7 +109,6 @@ int steg_hide(char* img_name, char* payload_name) {
         return ret_val;
     }
 
-    /* one bit per pixel; checked before anything in the image is changed */
     if (img_capacity(&img) / 8 < block_size) { 
         ret_val = CAPACITY_ERR;
         free(block);
@@ -150,7 +149,7 @@ int steg_extract(char* img_name, char* payload_name) {
     ret_val = img_load(img_name, &img);
     if (ret_val) return ret_val;
 
-    cap = img_capacity(&img) / 8;                       /* capacity in bytes */
+    cap = img_capacity(&img) / 8; /* cap in bytes */
     if (cap < HDR_SIZE) {
         ret_val = NO_PAYLOAD_ERR;
         free_payload(&pl);
@@ -167,8 +166,8 @@ int steg_extract(char* img_name, char* payload_name) {
         return ret_val;
     }
 
-    comp_len = (size_t)get_u32(hdr + 8);
-    crc = get_u32(hdr + 12);
+    comp_len = (size_t)get_long(hdr + 8);
+    crc = get_long(hdr + 12);
     /* cap - HDR_SIZE aby nepretekl */
     if (comp_len > cap - HDR_SIZE) {
         ret_val = CORRUPT_ERR;

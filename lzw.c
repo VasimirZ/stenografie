@@ -100,7 +100,7 @@ int dict_add(Dictionary *dict, int prefix, unsigned char byte) {
     size_t i, j, n = 0;
     int found = -1;
 
-    payload->alphabet = malloc(sizeof(size_t));
+    payload->alphabet = malloc(xxx);
     if(!payload->alphabet) return;
 
     for(i = 0; i < payload->data_size; i++){
@@ -198,7 +198,7 @@ int ints_to_bytes_12bit(const int *codes, size_t codes_count, unsigned char **by
 
 int lzw_comp(Payload* payload) {
     size_t i = 0, lzwed_ints_size = 0;
-    unsigned char c = NULL;
+    unsigned char c;
     int next, phrase_code = EMPTY_PREFIX;
     Dictionary dict;
     int *lzw_ints;
