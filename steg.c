@@ -129,7 +129,7 @@ int steg_hide(char* img_name, char* payload_name) {
     }
     ret_val = img_save(f, &img);
     if (fclose(f) != 0 && ret_val == 0) ret_val = FILE_ERR;
-    else ret_val = 0;
+    
     free(block);
     free_payload(&pl);
     img_free(&img);
