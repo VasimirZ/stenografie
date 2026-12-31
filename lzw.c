@@ -4,20 +4,29 @@
 #include <string.h>
 
 #define DICT_MAX_SIZE 4096 /* 12bit delka kodu (standard v lzw) */
-#define EMPTY_PREFIX -1
-#define NOT_FOUND_IN_DICT -1
+#define EMPTY_PREFIX -1 /* polozka nema predchudce */
+#define NOT_FOUND_IN_DICT -1 /* fraze neni ve slovniku, nebo je plny */
 #define BYTE_VALS_C 256 /* 0 až 255 = 256 hodnot */
 
+/**
+ * @brief Polozka slovniku: fraze s kodem prefix prodlouzena o byte.
+ */
 typedef struct {
     int prefix;          /* klic prev phrase (-1 pro 1-bytove zakladni znaky) */
     unsigned char byte;  /* last phrase byte */
 } DictEntry;
 
+/**
+ * @brief Slovnik LZW, index polozky je jeji kod.
+ */
 typedef struct {
     DictEntry entries[DICT_MAX_SIZE];
     size_t size;
 } Dictionary;
 
+/**
+ * @brief Rostouci pole bytu pro vystup dekomprese.
+ */
 typedef struct {
     unsigned char *data;
     size_t size;
@@ -25,7 +34,10 @@ typedef struct {
 } ByteBuffer;
 
 
-/* Inicializuje slovnik pro všechny hodnoty unsigned bytu */
+/**
+ * @brief Naplni slovnik 256 jednobytovymi frazemi.
+ * @param dict inicializovany slovnik
+ */
 void dict_init(Dictionary *dict) {
     size_t i;
 
@@ -37,7 +49,13 @@ void dict_init(Dictionary *dict) {
 }
 
 
-/* Hleda frazi (prefix + byte) ve slovniku. Vraci jeji kod nebo NOT_FOUND_IN_DICT. */
+/**
+ * @brief Vyhleda frazi (prefix + byte).
+ * @param dict prohledavany slovnik
+ * @param prefix kod predchozi fraze nebo EMPTY_PREFIX
+ * @param byte pripojovany byte
+ * @return kod fraze nebo NOT_FOUND_IN_DICT
+ */
 int dict_find(const Dictionary *dict, int prefix, unsigned char byte) {
     size_t i;
 
@@ -54,8 +72,13 @@ int dict_find(const Dictionary *dict, int prefix, unsigned char byte) {
     return NOT_FOUND_IN_DICT;
 }
 
-/* Prida novou frazi (prefix + byte) na konec slovniku.
- * Vraci novy kod, nebo NOT_FOUND_IN_DICT pokud je slovnik plny. */
+/**
+ * @brief Prida frazi (prefix + byte) na konec slovniku.
+ * @param dict doplnovany slovnik
+ * @param prefix kod predchozi fraze
+ * @param byte pripojovany byte
+ * @return novy kod, nebo NOT_FOUND_IN_DICT pri plnem slovniku
+ */
 int dict_add(Dictionary *dict, int prefix, unsigned char byte) {
     int code;
 
@@ -98,9 +121,14 @@ int dict_add(Dictionary *dict, int prefix, unsigned char byte) {
 }
  */
 
-/* Zabali pole 12bitovych kodu (0..4095) do pole bytu (2 kody -> 3 byty).
- * Alokuje vystupni buffer a ulozi ho do *bytes a delku do *bytes_size.
- * Vraci 0 pri uspechu, -1 pri chybe (neplatny kod nebo chyba alokace). */
+/**
+ * @brief Zabali 12bitove kody do bytu (2 kody do 3 bytu).
+ * @param codes pole kodu (0 az 4095)
+ * @param codes_count pocet kodu
+ * @param bytes vystup: alokovane pole bytu (uvolni volajici)
+ * @param bytes_size vystup: delka pole bytes
+ * @return 0 pri uspechu, -1 pri chybe
+ */
 int ints_to_bytes_12bit(const int *codes, size_t codes_count, unsigned char **bytes, size_t *bytes_size) {
     size_t size;
     size_t i = 0;
@@ -217,9 +245,14 @@ int lzw_comp(Payload* payload) {
     return 0;
 }
 
-/* Rozbali pole bytu (2 kody v 3 bytech) zpet na pole 12bitovych int kodu.
- * Alokuje vystupni pole do *ints a ulozi pocet kodu do *ints_count.
- * Vraci 0 pri uspechu, -1 pri chybe (neplatna delka, spatna vypln, malloc). */
+/**
+ * @brief Rozbali byty zpet na 12bitove kody.
+ * @param bytes zabalena data
+ * @param bytes_size delka dat v bytech
+ * @param ints vystup: alokovane pole kodu (uvolni volajici)
+ * @param ints_count vystup: pocet kodu
+ * @return 0 pri uspechu, -1 pri chybe
+ */
 static int bytes_to_ints_12bit(const unsigned char *bytes, size_t bytes_size, int **ints, size_t *ints_count) {
     size_t count;
     size_t in_pos = 0;
@@ -280,8 +313,15 @@ static int bytes_to_ints_12bit(const unsigned char *bytes, size_t bytes_size, in
     return 0;
 }
 
-/* Rekonstruuje frazi pro dany kod ze slovniku do out_buf ve spravnem poradi.
- * Delku fraze ulozi do *out_len. Vraci 0 pri uspechu, -1 pri chybe. */
+/**
+ * @brief Sestavi frazi patrici k danemu kodu.
+ * @param dict slovnik
+ * @param code kod fraze
+ * @param out_buf buffer pro frazi
+ * @param out_buf_size velikost out_buf
+ * @param out_len vystup: delka fraze
+ * @return 0 pri uspechu, -1 pri chybe
+ */
 static int dict_get_phrase(const Dictionary *dict, int code, unsigned char *out_buf, size_t out_buf_size, size_t *out_len) {
     size_t len = 0;
     size_t left;
@@ -323,8 +363,13 @@ static int dict_get_phrase(const Dictionary *dict, int code, unsigned char *out_
 }
 
 
-/* Pripoji len bytu ze src na konec bufferu. Podle potreby zvetsi alokaci.
- * Vraci 0 pri uspechu, -1 pri chybe alokace nebo preteceni. */
+/**
+ * @brief Pripoji byty na konec bufferu, podle potreby ho zvetsi.
+ * @param buffer cilovy buffer
+ * @param src pripojovana data
+ * @param len pocet bytu
+ * @return 0 pri uspechu, -1 pri chybe
+ */
 static int buffer_append(ByteBuffer *buffer, const unsigned char *src, size_t len) {
     size_t needed;
     size_t new_cap;

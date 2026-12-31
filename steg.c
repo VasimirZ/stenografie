@@ -7,10 +7,17 @@
 #include "lzw.h"
 #include "crc32.h"
 
+/* delka hlavicky */
 #define HDR_SIZE 16   /* signatura (8) + compressed length (4) + crc32 (4) */
 
+/** signatura, podle niz se pozna ulozeny obsah */
 const unsigned char MAGIC[8] = {'A', 'N', 'S', 'W', 'I', 'S', '4', '2'};
 
+/**
+ * @brief Zapise 32bitove cislo jako 4 byty, nejvyssi prvni.
+ * @param p cil o velikosti 4 byty
+ * @param v zapisovana hodnota
+ */
 void put_u32(unsigned char* p, unsigned long v) {
     p[0] = (unsigned char)(v >> 24);
     p[1] = (unsigned char)(v >> 16);
@@ -18,6 +25,11 @@ void put_u32(unsigned char* p, unsigned long v) {
     p[3] = (unsigned char)v;
 }
 
+/**
+ * @brief Precte 32bitove cislo ulozene funkci put_u32().
+ * @param p zdroj o velikosti 4 byty
+ * @return prectena hodnota
+ */
 unsigned long get_u32(const unsigned char* p) {
     return ((unsigned long)p[0] << 24) | 
     ((unsigned long)p[1] << 16) |
@@ -25,8 +37,12 @@ unsigned long get_u32(const unsigned char* p) {
     (unsigned long)p[3];
 }
 
-/* block = signature + length of compressed data + CRC32 of compressed data + compressed data
-   returns a malloc'ed block (or NULL) and its size in *block_size */
+/**
+ * @brief Sestavi blok k ukryti: signatura, delka, CRC32, komprimovana data
+ * @param p zkomprimovany payload
+ * @param data_size vystup: delka bloku
+ * @return alokovany blok (uvolni volajici) nebo NULL
+ */
 unsigned char* prep_data_to_hide(const Payload* p, size_t* data_size) {
     unsigned char* data = malloc(HDR_SIZE + p->lzwed_size);
 
@@ -39,14 +55,25 @@ unsigned char* prep_data_to_hide(const Payload* p, size_t* data_size) {
     return data;
 }
 
-/* writes n bytes into pixels 0 .. 8n-1, most significant bit of each byte first */
+/**
+ * @brief Zapise byty do pixelu od zacatku obrazku, kazdy od nejvyssiho bitu.
+ * @param img upravovany obrazek
+ * @param src zdrojova data
+ * @param n pocet bytu
+ */
 void write_bytes(Image* img, const unsigned char* src, size_t n) {
     size_t i;
     for (i = 0; i < n * 8; i++)
         img_set_bit(img, i, (src[i / 8] >> (7 - i % 8)) & 1);
 }
 
-/* reads n bytes starting at pixel first_bit; dst has to be zeroed beforehand */
+/**
+ * @brief Precte byty z LSB pixelu.
+ * @param img cteny obrazek
+ * @param first_bit index prvniho pixelu
+ * @param dst cil, musi byt predem vynulovany
+ * @param n pocet bytu
+ */
 void read_bytes(const Image* img, size_t first_bit, unsigned char* dst, size_t n) {
     size_t i;
     for (i = 0; i < n * 8; i++)
@@ -61,7 +88,6 @@ int steg_hide(char* img_name, char* payload_name) {
     FILE* f;
     int ret_val = 0;
 
-    printf("steg_hide\n");
     init_payload(&pl);
     ret_val = img_load(img_name, &img);
     if (ret_val) return ret_val;
@@ -86,7 +112,6 @@ int steg_hide(char* img_name, char* payload_name) {
     /* one bit per pixel; checked before anything in the image is changed */
     if (img_capacity(&img) / 8 < block_size) { 
         ret_val = CAPACITY_ERR;
-        printf("img_capacityp(&img) / 8\n");
         free(block);
         free_payload(&pl);
         img_free(&img);
@@ -98,7 +123,6 @@ int steg_hide(char* img_name, char* payload_name) {
     f = fopen(img_name, "wb");
     if (f == NULL) { 
         ret_val = FILE_ERR;
-        printf("f == NULL\n");
         free(block);
         free_payload(&pl);
         img_free(&img);
@@ -145,8 +169,8 @@ int steg_extract(char* img_name, char* payload_name) {
 
     comp_len = (size_t)get_u32(hdr + 8);
     crc = get_u32(hdr + 12);
+    /* cap - HDR_SIZE aby nepretekl */
     if (comp_len > cap - HDR_SIZE) {
-        printf("comp_len >cap-hdr\n");
         ret_val = CORRUPT_ERR;
         free_payload(&pl);
         img_free(&img);

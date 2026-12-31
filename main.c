@@ -4,16 +4,45 @@
 #include "payload.h"
 #include "steg.h"
 
+/**
+ * @brief Chybovy kod a text hlaseni.
+ */
+typedef struct {
+    Error code;
+    const char* message;
+} ErrInfo;
+
+/**
+ * @brief Tabulka chybovych hlaseni.
+ */
+static const ErrInfo ErrText[] = {
+    {FILE_ERR,       "Error: Cannot open file"},
+    {FORMAT_ERR,     "Error: Unsupported image format"},
+    {CAPACITY_ERR,   "Error: Image capacity exceeded"},
+    {NO_PAYLOAD_ERR, "Error: No payload found"},
+    {CORRUPT_ERR,    "Error: Hidden data corrupted"},
+    {INTERNAL_ERR,   "Error: Internal error"}
+};
+
+/**
+ * @brief Vypise na stderr hlaseni k chybovemu kodu.
+ * @param code navratovy kod ze steg_hide() nebo steg_extract()
+ */
+void print_error(int code) {
+    size_t i;
+    for (i = 0; i < sizeof(ErrText) / sizeof(ErrText[0]); i++) {
+        if ((int)ErrText[i].code == code) {
+            fprintf(stderr, "%s\n", ErrText[i].message);
+            return;
+        }
+    }
+    fprintf(stderr, "Error: Unknown error\n");
+}
+
 void print_argman_err() {
     fprintf(stderr, "Arguments manual\nArguments correct form: stegim.exe <image[.png|.bmp]> <-h/-x> <payload>\n");
 
 }
-/* void print_argman_detailed() {
-    printf("Arguments manual\nArguments correct form: stegim.exe ⟨image[.png|.bmp]⟩ ⟨-h/-x⟩ ⟨payload⟩\n");
-    printf("Image: name of the bitmap image file inf PNG or BMP format, 24-bit RGB subformat\n");
-    printf("Direction switch -h for hiding data into the image, -x for extraction from the image\n");
-    printf("Payload: name of a file either containing the data to be hidden or to be used to store the data extracted\n");
-} */
 
 int arguments_process(int argc, char** argv, char** img_name, char** direction, char** payload) {
     int i;
@@ -55,7 +84,6 @@ int arguments_process(int argc, char** argv, char** img_name, char** direction, 
         *payload = argv[3];
     } else *payload = argv[2];
 
-    printf("args ok\n");
     return EXIT_SUCCESS;
 }
 
@@ -64,12 +92,17 @@ int main(int argc, char** argv) {
     char* img_name;
     char* direction;
     char* payload;
+    int ret_val;
 
     if (arguments_process(argc, argv, &img_name, &direction, &payload)) {
+        fprintf(stderr, "Error: Invalid arguments\n");
         print_argman_err();
         return EXIT_FAILURE;
     }
 
-    if (direction[1] == 'h') return steg_hide(img_name, payload);
-    return steg_extract(img_name, payload);
+    if (direction[1] == 'h') ret_val = steg_hide(img_name, payload);
+    if (direction[1] == 'x') ret_val = steg_extract(img_name, payload);
+
+    if (ret_val) print_error(ret_val);
+    return ret_val;
 }

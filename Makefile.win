@@ -1,0 +1,21 @@
+CC = cl
+CFLAGS = /nologo /W3 /Za /TC
+LDFLAGS =
+LDLIBS = libpng.lib zlib.lib
+OBJS = main.obj steg.obj image.obj lzw.obj payload.obj crc32.obj
+
+stegim.exe: $(OBJS)
+	$(CC) /nologo /Fe:stegim.exe $(OBJS) $(LDFLAGS) $(LDLIBS)
+
+.c.obj:
+	$(CC) $(CFLAGS) /c $<
+
+main.obj: main.c steg.h
+steg.obj: steg.c steg.h image.h payload.h lzw.h crc32.h
+image.obj: image.c image.h
+lzw.obj: lzw.c lzw.h payload.h
+payload.obj: payload.c payload.h
+crc32.obj: crc32.c crc32.h
+
+clean:
+	-del /Q /F $(OBJS) stegim.exe 2>nul

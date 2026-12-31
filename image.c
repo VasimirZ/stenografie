@@ -3,6 +3,10 @@
 #include <stdlib.h>
 #include <png.h> 
 
+/** @brief Slozi cislo z az 4 bytu ulozenych v poradi little-endian. 
+ *  @param bytes zdrojove byty
+ *  @param size pocet bytu (nejvyse 4)
+ *  @return slozene cislo */
 unsigned long bytes_to_long(const unsigned char* bytes, int size){
     int i;
     unsigned long number = 0;
@@ -13,6 +17,9 @@ unsigned long bytes_to_long(const unsigned char* bytes, int size){
     return number;
 }
 
+/** @brief Absolutni hodnota 32bitoveho cisla ve dvojkovem doplnku.
+ *  @param number nactena 32bitova hodnota
+ *  @return absolutni hodnota */
 unsigned long abs_long(unsigned long number) {
     if (number >= 0x80000000UL) { 
         return (~number + 1) & 0xFFFFFFFFUL;
@@ -27,6 +34,10 @@ void img_free(Image* image) {
     image->bmp_header = NULL;
 }
 
+/** @brief Zapise puvodni hlavicku BMP a pixely.
+ *  @param f soubor, kam se zapise
+ *  @param image struktura obsahujici hlavicku a pixely
+ *  @return 0 nebo FILE_ERR */
 int bmp_save(FILE* f, Image* image) {
     if (fwrite(image->bmp_header, 1, image->header_size, f) != image->header_size) {
         return FILE_ERR;
@@ -37,6 +48,10 @@ int bmp_save(FILE* f, Image* image) {
     return 0;
 }
 
+/** @brief Zapise pixely jako 8bitove RGB PNG pomoci libpng.
+ *  @param f soubor, kam se zapise
+ *  @param image struktura obsahujici hlavicku a pixely
+ *  @return 0 nebo FILE_ERR */
 int png_save(FILE* f, Image* image) {
     png_structp png = NULL;
     png_infop info = NULL;
@@ -84,6 +99,13 @@ int img_save(FILE* f, Image* image) {
     return ret_val;
 }
 
+/**
+ * @brief Zkontroluje hlavicku BMP (24 bitu, bez komprese) a nacte data.
+ * @param f cteny obrazek
+ * @param image struktura, kam se ulozi data
+ * @param header prvnich 54 bytu souboru
+ * @return 0 nebo FORMAT_ERR 
+ */
 int bmp_load(FILE* f, Image* image, unsigned char* header){
     unsigned long data_offset;
 
@@ -91,6 +113,7 @@ int bmp_load(FILE* f, Image* image, unsigned char* header){
     image->format = BMP;
     image->blue_offset = 0;
 
+    /* kontrola formatu z hlavicky */
     if ((bytes_to_long(&header[28], 2)) != 24 ||
         (image->width = bytes_to_long(&header[18], 4)) == 0||
         (image->height = abs_long(bytes_to_long(&header[22],4))) == 0 ||
@@ -99,7 +122,8 @@ int bmp_load(FILE* f, Image* image, unsigned char* header){
         img_free(image);
         return FORMAT_ERR;
     }
-    image->row_size = ((image->width*3) + 3) / 4 * 4;
+    /* radek BMP je zarovnan na nasobek 4 bytu */
+    image->row_size = ((image->width*3) + 3) / 4 * 4; 
     image->data_size = (image->row_size*image->height);
     image->header_size = data_offset;    
 
@@ -107,7 +131,7 @@ int bmp_load(FILE* f, Image* image, unsigned char* header){
     if(!(image->bmp_header = malloc(data_offset)) ||
     !(image->data = malloc(image->data_size))) {
         img_free(image);
-        return FORMAT_ERR;
+        return INTERNAL_ERR;
     }
     
     rewind(f);
@@ -116,19 +140,15 @@ int bmp_load(FILE* f, Image* image, unsigned char* header){
         img_free(image);
         return FORMAT_ERR;
     }
-
-    printf("width:          %lu\n", (unsigned long)image->width);
-    printf("height:         %lu\n", (unsigned long)image->height);
-    printf("format:         %d (0 = PNG, 1 = BMP)\n", (int)image->format);
-    printf("row_size:       %lu\n", (unsigned long)image->row_size);
-    printf("data_size:      %lu\n", (unsigned long)image->data_size);
-    printf("blue_offset:    %lu\n", (unsigned long)image->blue_offset);
-    printf("header_size:    %lu\n", (unsigned long)image->header_size);
-    printf("data:           %p\n", (void*)image->data);
-    printf("bmp_header:     %p\n", (void*)image->bmp_header);
     return 0;
 }
 
+/**
+ * @brief Nacte PNG, prijima jen 24-bit RGB.
+ * @param f cteny obrazek, nastaveny na zacatek
+ * @param image struktura, kam se ulozi data
+ * @return 0 nebo FORMAT_ERR
+ */
 int png_load(FILE* f, Image* image){
     png_structp png = NULL;
     png_infop info = NULL;
@@ -172,7 +192,7 @@ int png_load(FILE* f, Image* image){
         free(row_pointers);
         img_free(image);
         png_destroy_read_struct(&png, &info, NULL);
-        return FORMAT_ERR;
+        return INTERNAL_ERR;
     }
 
     for (y = 0; y < image->height; y++) {
@@ -183,16 +203,6 @@ int png_load(FILE* f, Image* image){
 
     free(row_pointers);
     png_destroy_read_struct(&png, &info, NULL);
-
-    printf("width:          %lu\n", (unsigned long)image->width);
-    printf("height:         %lu\n", (unsigned long)image->height);
-    printf("format:         %d (0 = PNG, 1 = BMP)\n", (int)image->format);
-    printf("row_size:       %lu\n", (unsigned long)image->row_size);
-    printf("data_size:      %lu\n", (unsigned long)image->data_size);
-    printf("blue_offset:    %lu\n", (unsigned long)image->blue_offset);
-    printf("header_size:    %lu\n", (unsigned long)image->header_size);
-    printf("data:           %p\n", (void*)image->data);
-    printf("bmp_header:     %p\n", (void*)image->bmp_header);
     return 0;
 }
 
@@ -213,7 +223,8 @@ int img_load(char* name, Image* image){
         fclose(f);
         return FORMAT_ERR;
     }
-    if(!png_sig_cmp(header, 0, 8)) {
+    /* png_sig_cmp vraci 0 pokud sig souhlasi */
+    if(!png_sig_cmp(header, 0, 8)) { 
         rewind(f);
         ret_val = png_load(f, image);
         fclose(f);
@@ -238,10 +249,16 @@ size_t img_capacity(const Image* image) {
     return image->width * image->height;
 }
 
-unsigned char* px_blue(const Image* im, size_t n) {
-    size_t row = n / im->width;
-    size_t col = n % im->width;
-    return im->data + row * im->row_size + col * 3 + im->blue_offset;
+/**
+ * @brief Najde modrou slozku n-teho pixelu.
+ * @param im nacteny obrazek
+ * @param n index pixelu
+ * @return ukazatel do im->data
+ */
+unsigned char* px_blue(const Image* image, size_t n) {
+    size_t row = n / image->width;
+    size_t col = n % image->width;
+    return image->data + row * image->row_size + col * 3 + image->blue_offset;
 }
 
 int img_get_bit(const Image* image, size_t n) {
@@ -252,7 +269,8 @@ int img_set_bit(Image* image, size_t n, int bit) {
     unsigned char* p;
     if (n >= img_capacity(image)) return 1;
     p = px_blue(image, n);
-    *p = (unsigned char)((*p & 0xFE) | (bit & 1));
+    /* lsb vynuluje a nastavi na bit */
+    *p = (unsigned char)((*p & 0xFE) | (bit & 1)); 
     return 0;
 }
 
