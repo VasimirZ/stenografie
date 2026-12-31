@@ -197,7 +197,7 @@ int ints_to_bytes_12bit(const int *codes, size_t codes_count, unsigned char **by
 
 
 int lzw_comp(Payload* payload) {
-    size_t i = 0, lzwed_ints_size = 0;
+    size_t i = 0, lzwed_ints_size = 0, changed_c = 0;
     unsigned char c;
     int next, phrase_code = EMPTY_PREFIX;
     Dictionary dict;
@@ -220,6 +220,7 @@ int lzw_comp(Payload* payload) {
         phrase_code = EMPTY_PREFIX;
         while(i < payload->data_size){
             c = (unsigned char)payload->data[i];
+            changed_c = 1;
             next = dict_find(&dict, phrase_code, c);
 
             if (next == NOT_FOUND_IN_DICT) {
@@ -234,7 +235,7 @@ int lzw_comp(Payload* payload) {
 
         lzw_ints[lzwed_ints_size] = phrase_code;
         lzwed_ints_size++;
-        dict_add(&dict, phrase_code, c);
+        if(changed_c == 1) dict_add(&dict, phrase_code, c);
     }
 
     if (ints_to_bytes_12bit(lzw_ints, lzwed_ints_size, &payload->lzwed_data, &payload->lzwed_size ) != 0) {

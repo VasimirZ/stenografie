@@ -1,7 +1,7 @@
 CC = cl
-CFLAGS = /nologo /W4 /Za /TC
+CFLAGS = /nologo /W4 /Za /TC /MD
 LDFLAGS =
-LDLIBS = libpng.lib zlib.lib
+LDLIBS = libpng16.lib zlib.lib
 OBJS = main.obj steg.obj image.obj lzw.obj payload.obj crc32.obj
 
 stegim.exe: $(OBJS)
